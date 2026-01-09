@@ -1,0 +1,35 @@
+$:
+  vscode:
+    - docker:
+        build: .ide/Dockerfile
+      services:
+        - vscode
+        - docker
+      imports:
+        - https://cnb.cool/dongfg/envs/-/blob/main/vercel.yaml
+        - https://cnb.cool/dongfg/envs/-/blob/main/projects/buildstatus.yaml
+      stages:
+        - name: prepare env
+          script: |
+            zsh -i -c "
+              npm install -g vercel &&
+              vercel env pull .env --token ${VERCEL_TOKEN} &&
+              pnpm install
+            "
+            APP_BASE_URL=$(echo "$CNB_VSCODE_PROXY_URI" | sed 's/{{port}}/3000/')
+            sed -i "s|http://localhost:3000|$APP_BASE_URL|g" .env
+  tag_push:
+    - services:
+        - docker
+      imports:
+        - https://cnb.cool/dongfg/envs/-/blob/main/vercel.yaml
+        - https://cnb.cool/dongfg/envs/-/blob/main/projects/buildstatus.yaml
+      stages:
+        - name: use cache image
+          script: ./cache.sh
+          exports:
+            name: DOCKER_CACHE_IMAGE_NAME
+        - name: deploy
+          image: $DOCKER_CACHE_IMAGE_NAME
+          commands:
+            - vercel deploy --prod --token ${VERCEL_TOKEN}
