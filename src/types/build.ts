@@ -26,6 +26,11 @@ export interface Project {
   successRate: number;
 }
 
+export interface ProjectList {
+  projects: Project[];
+  lastModified: string;
+}
+
 export interface ProjectStats {
   success: number;
   failure: number;

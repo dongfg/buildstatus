@@ -1,10 +1,21 @@
 import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
-import type { Project as IProject, ProjectStats } from "@/types/build";
+import { useMemo, useRef } from "react";
+import type {
+  Project as IProject,
+  ProjectList,
+  ProjectStats,
+} from "@/types/build";
 
-const getProjects = async (platform?: string): Promise<IProject[]> => {
+const getProjects = async (
+  platform?: string,
+  refresh?: boolean,
+): Promise<ProjectList> => {
+  const params = { platform, refresh };
+  const cleanParams = Object.fromEntries(
+    Object.entries(params).filter(([_, v]) => v !== "" && v != null && v !== undefined),
+  );
   const res = await fetch(
-    platform ? `/api/projects?platform=${platform}` : `/api/projects`,
+    `/api/projects?${new URLSearchParams(cleanParams as Record<string, string>)}`,
   );
   return await res.json();
 };
@@ -32,21 +43,31 @@ const calcStats = (projects: IProject[]): ProjectStats => {
 };
 
 export const useProjectsData = (platform?: string) => {
-  const { data: projects, isFetching } = useQuery({
+  const isRefreshed = useRef(false);
+  const { data, isFetching, refetch } = useQuery({
     queryKey: ["projects", platform],
     queryFn: async () => {
-      const data = await getProjects(platform);
+      const data = await getProjects(platform, isRefreshed.current);
+      isRefreshed.current = false;
       return data;
     },
+    refetchOnWindowFocus: false,
   });
 
   const stats = useMemo(() => {
-    return calcStats(projects || []);
-  }, [projects]);
+    return calcStats(data?.projects || []);
+  }, [data?.projects]);
+
+  const manualRefresh = async () => {
+    isRefreshed.current = true;
+    await refetch();
+  };
 
   return {
-    projects,
+    projects: data?.projects,
+    lastModified: data?.lastModified,
     isFetching,
     stats,
+    manualRefresh,
   };
 };

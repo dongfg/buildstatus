@@ -1,12 +1,12 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 import { useState } from "react";
+import { useProjectsData } from "@/hooks/useProjectsData";
 
 export default function Refresh() {
   const [refreshing, setRefresh] = useState(false);
-  const client = useQueryClient();
+  const { manualRefresh } = useProjectsData();
   return (
     <button
       type="button"
@@ -17,9 +17,7 @@ export default function Refresh() {
         }
         setRefresh(true);
         try {
-          await client.invalidateQueries({
-            queryKey: ["projects"],
-          });
+          await manualRefresh();
         } finally {
           setRefresh(false);
         }
