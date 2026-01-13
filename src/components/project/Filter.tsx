@@ -33,7 +33,7 @@ type FilterProps = {
 };
 
 export default function Filter({ onChange }: FilterProps) {
-  const [checked, setChecked] = useState<string>();
+  const [checked, setChecked] = useState<string>("all");
   return (
     <form
       className="filter"

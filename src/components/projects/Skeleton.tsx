@@ -1,3 +1,5 @@
+"use client";
+
 function ProjectSkeleton() {
   return (
     <figure className="p-5 w-full rounded-2xl bg-neutral">
@@ -32,9 +34,7 @@ function ProjectSkeleton() {
           <div className="flex items-center gap-1 text-xs text-muted-foreground">
             <div className="skeleton h-4 w-28"></div>
           </div>
-          <p className="text-xs text-muted-foreground">
-            <div className="skeleton h-4 w-28"></div>
-          </p>
+          <div className="skeleton h-4 w-28"></div>
         </div>
       </div>
     </figure>
