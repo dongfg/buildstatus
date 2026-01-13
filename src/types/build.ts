@@ -1,27 +1,35 @@
 export type BuildStatus = "success" | "failure" | "running" | "pending";
 
-export type Platform = "github" | "cnb" | "vercel" | "cloudflare";
+export type Platform = "Github" | "CNB" | "Vercel" | "Cloudflare";
 
 export interface Build {
   id: string;
+  link: string;
   platform: Platform;
   repository: string;
   branch: string;
   status: BuildStatus;
   timestamp: Date;
-  duration: number; // in seconds
+  duration: number; // in ms
   commit?: string;
-  author?: string;
 }
 
 export interface Project {
   id: string;
+  link: string;
   name: string;
   platform: Platform;
   repository: string;
-  branch: string;
   latestBuild: Build;
   recentBuilds: Build[];
-  averageDuration: number;
+  avgDuration: number;
+  successRate: number;
+}
+
+export interface ProjectStats {
+  success: number;
+  failure: number;
+  running: number;
+  pending: number;
   successRate: number;
 }

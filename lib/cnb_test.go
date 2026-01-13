@@ -6,7 +6,7 @@ import (
 
 func TestGetUserRootGroups(t *testing.T) {
 	p := NewCNBPlatform()
-	logs, err := p.getRepoBuildLogs("kuaiche100/coding-backup/iac-kuaiche-app")
+	logs, err := p.getRepoBuildLogs("dongfg/plugin-gitops")
 	if err == nil {
 		t.Log(logs)
 	} else {

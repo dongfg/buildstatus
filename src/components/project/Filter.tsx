@@ -3,32 +3,36 @@
 import { useState } from "react";
 import type { Platform } from "@/types/build";
 
-const platforms = ["github", "cnb", "vercel", "cloudflare"] as const;
+const platforms = ["Github", "CNB", "Vercel", "Cloudflare"] as const;
 
 const platformConfig: Record<Platform, { label: string; className: string }> = {
-  github: {
+  Github: {
     className:
       "btn before:mr-2 before:w-4 before:h-4 before:content-[''] before:mask-[url(/icons/github.svg)] before:mask-contain before:bg-current",
     label: "GitHub",
   },
-  cloudflare: {
+  Cloudflare: {
     className:
       "btn before:mr-2 before:w-4 before:h-4 before:content-[''] before:mask-[url(/icons/cloudflare.svg)] before:mask-contain before:bg-current",
     label: "Cloudflare",
   },
-  cnb: {
+  CNB: {
     className:
       "btn before:mr-2 before:w-4 before:h-4 before:content-[''] before:mask-[url(/icons/cloudnativebuild.svg)] before:mask-contain before:bg-current",
     label: "CNB",
   },
-  vercel: {
+  Vercel: {
     className:
       "btn before:mr-2 before:w-4 before:h-4 before:content-[''] before:mask-[url(/icons/vercel.svg)] before:mask-contain before:bg-current",
     label: "Vercel",
   },
 };
 
-export default function Filter() {
+type FilterProps = {
+  onChange: (platform?: string) => void;
+};
+
+export default function Filter({ onChange }: FilterProps) {
   const [checked, setChecked] = useState<string>();
   return (
     <form
@@ -36,11 +40,8 @@ export default function Filter() {
       onChange={(e) => {
         const formData = new FormData(e.currentTarget);
         const platform = formData.get("platform");
-        if (platform) {
-          setChecked(platform as string);
-        } else {
-          setChecked(undefined);
-        }
+        setChecked(platform as string);
+        onChange(platform as string);
       }}
     >
       <input
@@ -49,7 +50,7 @@ export default function Filter() {
         name="platform"
         aria-label="All"
         id="reset"
-        value=""
+        value="all"
       />
       {platforms.map((p) => {
         const className = platformConfig[p].className;

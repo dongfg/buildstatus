@@ -6,10 +6,10 @@ interface PlatformIconProps {
 }
 
 const platformConfig: Record<Platform, { icon: string; label: string }> = {
-  github: { icon: "/icons/github.svg", label: "GitHub" },
-  cloudflare: { icon: "/icons/cloudflare.svg", label: "Cloudflare" },
-  cnb: { icon: "/icons/cloudnativebuild.svg", label: "CNB" },
-  vercel: { icon: "/icons/vercel.svg", label: "Vercel" },
+  Github: { icon: "/icons/github.svg", label: "GitHub" },
+  Cloudflare: { icon: "/icons/cloudflare.svg", label: "Cloudflare" },
+  CNB: { icon: "/icons/cloudnativebuild.svg", label: "CNB" },
+  Vercel: { icon: "/icons/vercel.svg", label: "Vercel" },
 };
 
 export default function PlatformIcon({

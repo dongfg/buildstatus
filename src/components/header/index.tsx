@@ -1,4 +1,5 @@
-import { Activity, RefreshCw } from "lucide-react";
+import { Activity } from "lucide-react";
+import Refresh from "./Refresh";
 
 export default function Header() {
   return (
@@ -10,10 +11,7 @@ export default function Header() {
         <h1 className="text-2xl font-bold text-foreground">CI/CD Dashboard</h1>
       </div>
 
-      <button type="button" className="btn">
-        <RefreshCw className="w-4 h-4 animate-spin" />
-        刷新
-      </button>
+      <Refresh />
     </header>
   );
 }

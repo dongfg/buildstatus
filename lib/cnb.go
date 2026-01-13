@@ -39,14 +39,13 @@ func (p *CNBPlatform) fetchBuilds(id, name string) ([]Build, error) {
 		t, _ := time.Parse(time.RFC3339, b.CreateTime)
 		var status BuildStatus
 		switch b.Status { // Build status: "pending", "success", "error", "cancel"
-		case "error":
-		case "cancel":
+		case "error", "cancel":
 			status = Failure
 		default:
 			status = BuildStatus(b.Status)
 		}
 		return Build{
-			ID:         b.Sha,
+			ID:         b.Sn,
 			Link:       b.BuildLogURL,
 			Platform:   p.Platform(),
 			Repository: b.SourceSlug, // 带 org
@@ -92,7 +91,7 @@ func (p *CNBPlatform) FetchProjects() ([]Project, error) {
 				Link:         pj.WebURL,
 				Name:         pj.Name,
 				Platform:     p.Platform(),
-				LatestBuild:  builds[len(builds)-1],
+				LatestBuild:  builds[0],
 				RecentBuilds: builds,
 			})
 		}
@@ -224,9 +223,9 @@ type CNBBuildLogs struct {
 func (p *CNBPlatform) getRepoBuildLogs(slug string) (CNBBuildLogs, error) {
 	var logs CNBBuildLogs
 	params := map[string]string{
-		"page":      "1",
-		"page_size": "10",
-		"event":     "tag_push",
+		"page":     "1",
+		"pagesize": "10",
+		"event":    "tag_push",
 	}
 	resp, err := p.httpGET(fmt.Sprintf("/%s/-/build/logs", slug), params)
 	if err != nil {

@@ -1,4 +1,10 @@
-import { CheckCircle2, Clock, Loader2, XCircle } from "lucide-react";
+import {
+  CheckCircle2,
+  Clock,
+  ExternalLink,
+  Loader2,
+  XCircle,
+} from "lucide-react";
 import type { BuildStatus } from "@/types/build";
 
 interface StatusBadgeProps {
@@ -43,17 +49,17 @@ export default function StatusBadge({
   size = "md",
 }: StatusBadgeProps) {
   const config = statusConfig[status];
-  const Icon = config.icon;
+  const Icon = config?.icon || Clock;
   const iconSize = size === "sm" ? "w-3 h-3" : "w-3.5 h-3.5";
 
   return (
     <div
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${config.className}`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${config?.className} absolute top-4 right-4`}
     >
       <Icon
         className={`${iconSize} ${status === "running" ? "animate-spin" : ""}`}
       />
-      {showLabel && <span>{config.label}</span>}
+      {showLabel && <span>{config?.label || "EMPTY"}</span>}
     </div>
   );
 }
@@ -90,8 +96,16 @@ export const StatuLink = ({
   };
 
   return (
-    <a className={`${colorMap[status]} link-hover text-sm ml-2`} href={link}>
-      {text}
-    </a>
+    <div className="flex justify-center items-center ml-auto">
+      <ExternalLink className="w-3 h-3" />
+      <a
+        className={`${colorMap[status]} link-hover text-sm ml-2`}
+        href={link}
+        target="_blank"
+        rel="noreferrer"
+      >
+        {text}
+      </a>
+    </div>
   );
 };
