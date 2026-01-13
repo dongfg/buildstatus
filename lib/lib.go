@@ -44,6 +44,5 @@ type Project struct {
 
 type PlatformApi interface {
 	Platform() Platform
-	fetchBuilds(id, name string) ([]Build, error)
 	FetchProjects() ([]Project, error)
 }

@@ -30,8 +30,8 @@ func (p *CNBPlatform) Platform() Platform {
 	return "CNB"
 }
 
-func (p *CNBPlatform) fetchBuilds(id, name string) ([]Build, error) {
-	logs, err := p.getRepoBuildLogs(id)
+func (p *CNBPlatform) fetchBuilds(repo CNBRepo) ([]Build, error) {
+	logs, err := p.getRepoBuildLogs(repo.Path)
 	if err != nil || len(logs.Data) == 0 {
 		return nil, err
 	}
@@ -82,7 +82,7 @@ func (p *CNBPlatform) FetchProjects() ([]Project, error) {
 			continue
 		}
 		for _, pj := range pjs {
-			builds, err := p.fetchBuilds(pj.Path, pj.Name)
+			builds, err := p.fetchBuilds(pj)
 			if err != nil || len(builds) == 0 {
 				continue
 			}
@@ -130,7 +130,7 @@ func (p *CNBPlatform) getUserRootGroups(page int, pageSize int) ([]string, error
 }
 
 func (p *CNBPlatform) getAllUserRootGroups() ([]string, error) {
-	return cnbFetchAll(func(page, pageSize int) ([]string, error) {
+	return fetchAll(func(page, pageSize int) ([]string, error) {
 		return p.getUserRootGroups(page, pageSize)
 	})
 }
@@ -151,15 +151,15 @@ func (p *CNBPlatform) getUserSubGroups(group string, page int, pageSize int) ([]
 }
 
 func (p *CNBPlatform) getAllUserSubGroups(group string) ([]string, error) {
-	return cnbFetchAll(func(page, pageSize int) ([]string, error) {
+	return fetchAll(func(page, pageSize int) ([]string, error) {
 		return p.getUserSubGroups(group, page, pageSize)
 	})
 }
 
 type CNBRepo struct {
-	Name   string `json:"name"`
-	Path   string `json:"path"`
-	WebURL string `json:"web_url"`
+	Name   string
+	Path   string
+	WebURL string
 }
 
 func (p *CNBPlatform) getOrgRepos(org string, page int, pageSize int) ([]CNBRepo, error) {
@@ -183,7 +183,7 @@ func (p *CNBPlatform) getOrgRepos(org string, page int, pageSize int) ([]CNBRepo
 }
 
 func (p *CNBPlatform) getAllOrgRepos(org string) ([]CNBRepo, error) {
-	return cnbFetchAll(func(page, pageSize int) ([]CNBRepo, error) {
+	return fetchAll(func(page, pageSize int) ([]CNBRepo, error) {
 		return p.getOrgRepos(org, page, pageSize)
 	})
 }
@@ -238,7 +238,7 @@ func (p *CNBPlatform) getRepoBuildLogs(slug string) (CNBBuildLogs, error) {
 	return logs, nil
 }
 
-func cnbFetchAll[T any](fetcher func(page int, pageSize int) ([]T, error)) ([]T, error) {
+func fetchAll[T any](fetcher func(page int, pageSize int) ([]T, error)) ([]T, error) {
 	pageSize := 10
 	page := 1
 	var allItems []T
