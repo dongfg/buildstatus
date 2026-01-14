@@ -24,12 +24,14 @@ export default function Project({ data }: ProjectProps) {
         </div>
       </div>
       <div className="flex justify-between pt-4">
-        <PlatformIcon platform={data.platform} />
-        <div className="flex items-center gap-1.5 text-sm text-muted-foreground ml-2">
-          <GitBranch className="w-3.5 h-3.5" />
-          <span className="font-mono text-xs w-32 truncate">
-            {data.latestBuild.branch}
-          </span>
+        <div className="flex justify-between items-center">
+          <PlatformIcon platform={data.platform} />
+          <div className="flex items-center gap-1.5 text-sm text-muted-foreground ml-2">
+            <GitBranch className="w-3.5 h-3.5" />
+            <span className="font-mono text-xs w-32 truncate">
+              {data.latestBuild.branch}
+            </span>
+          </div>
         </div>
         <StatuLink
           status={status}

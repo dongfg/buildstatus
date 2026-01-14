@@ -96,16 +96,13 @@ export const StatuLink = ({
   };
 
   return (
-    <div className="flex justify-center items-center ml-auto">
-      <ExternalLink className="w-3 h-3" />
-      <a
-        className={`${colorMap[status]} link-hover text-sm ml-2`}
-        href={link}
-        target="_blank"
-        rel="noreferrer"
-      >
-        {text}
-      </a>
-    </div>
+    <a
+      className={`${colorMap[status]} link-hover text-sm ml-2 max-w-32 truncate`}
+      href={link}
+      target="_blank"
+      rel="noreferrer"
+    >
+      ↗{text}
+    </a>
   );
 };

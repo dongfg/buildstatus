@@ -221,11 +221,15 @@ type CNBBuildLogs struct {
 }
 
 func (p *CNBPlatform) getRepoBuildLogs(slug string) (CNBBuildLogs, error) {
+	now := time.Now()
+	oneMonthAgo := now.AddDate(0, -1, 0)
 	var logs CNBBuildLogs
 	params := map[string]string{
-		"page":     "1",
-		"pagesize": "10",
-		"event":    "tag_push",
+		"page":       "1",
+		"pagesize":   "10",
+		"event":      "tag_push",
+		"createTime": oneMonthAgo.Format("2006-01-02"), // Start date in "YYYY-MM-DD" format, e.g. "2024-12-01"
+		"endTime":    now.Format("2006-01-02"),
 	}
 	resp, err := p.httpGET(fmt.Sprintf("/%s/-/build/logs", slug), params)
 	if err != nil {

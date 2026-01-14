@@ -6,6 +6,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/google/go-github/v81/github"
 	"github.com/samber/lo"
@@ -25,10 +26,14 @@ func (p *GithubPlatform) Platform() Platform {
 }
 
 func (p *GithubPlatform) fetchBuilds(repo GithubRepo) ([]Build, error) {
+	now := time.Now()
+	oneMonthAgo := now.AddDate(0, -1, 0)
 	ctx := context.Background()
 	repoName := strings.TrimPrefix(repo.Path, fmt.Sprintf("%s/", repo.Owner))
-	runs, _, err := p.c.Actions.ListRepositoryWorkflowRuns(ctx, repo.Owner, repoName, &github.ListWorkflowRunsOptions{ListOptions: github.ListOptions{Page: 1,
-		PerPage: 10}})
+	runs, _, err := p.c.Actions.ListRepositoryWorkflowRuns(ctx, repo.Owner, repoName, &github.ListWorkflowRunsOptions{
+		Created: ">=" + oneMonthAgo.Format("2006-01-02"),
+		ListOptions: github.ListOptions{Page: 1,
+			PerPage: 10}})
 	if err != nil {
 		return nil, err
 	}
