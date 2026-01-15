@@ -8,6 +8,7 @@ const (
 	Github Platform = "Github"
 	CNB    Platform = "CNB"
 	Vercel Platform = "Vercel"
+  Cloudflare Platform = "Cloudflare"
 )
 
 type BuildStatus string

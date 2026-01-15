@@ -16,9 +16,10 @@ import (
 )
 
 var (
-	cnb    = lib.NewCNBPlatform()
-	github = lib.NewGithubPlatform()
-	vercel = lib.NewVercelPlatform()
+	cnb        = lib.NewCNBPlatform()
+	github     = lib.NewGithubPlatform()
+	vercel     = lib.NewVercelPlatform()
+	cloudflare = lib.NewCloudflarePlatform()
 )
 
 type ProjectList struct {
@@ -83,7 +84,7 @@ func fetchProjectsWithCache(platformApi lib.PlatformApi, refresh bool) (ProjectL
 }
 
 func Handler(w http.ResponseWriter, r *http.Request) {
-	platforms := []lib.PlatformApi{cnb, github, vercel}
+	platforms := []lib.PlatformApi{cnb, github, vercel, cloudflare}
 
 	query := r.URL.Query()
 	platform := query.Get("platform")
