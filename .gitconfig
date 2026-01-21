@@ -1,0 +1,3 @@
+[remote "origin"]
+url = https://cnb.cool/dongfg/buildstatus
+url = git@github.com:dongfg/buildstatus.git
