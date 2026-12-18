@@ -60,28 +60,43 @@ func (p *CNBPlatform) fetchBuilds(repo CNBRepo) ([]Build, error) {
 }
 
 func (p *CNBPlatform) FetchProjects() ([]Project, error) {
+	return p.FetchProjectsWithProgress(nil)
+}
+
+func (p *CNBPlatform) FetchProjectsWithProgress(progress ProgressFunc) ([]Project, error) {
+	report := func(message string) {
+		if progress != nil {
+			progress(message)
+		}
+	}
+
 	// 查询所有组织
 	var groups []string
+	report("正在获取组织列表")
 	rootGroups, err := p.getAllUserRootGroups()
 	if err != nil {
 		return nil, err
 	}
 	for _, rg := range rootGroups {
 		groups = append(groups, rg)
+		report(fmt.Sprintf("正在获取 %s 的子组织", rg))
 		sgs, err := p.getAllUserSubGroups(rg)
 		if err != nil {
 			return nil, err
 		}
 		groups = append(groups, sgs...)
 	}
+	report(fmt.Sprintf("共发现 %d 个组织", len(groups)))
 	// 查询所有项目
 	var projects []Project
 	for _, g := range groups {
+		report(fmt.Sprintf("正在获取组织 %s 的仓库", g))
 		pjs, err := p.getAllOrgRepos(g)
 		if err != nil {
 			continue
 		}
 		for _, pj := range pjs {
+			report(fmt.Sprintf("正在拉取 %s 的构建记录", pj.Path))
 			builds, err := p.fetchBuilds(pj)
 			if err != nil || len(builds) == 0 {
 				continue

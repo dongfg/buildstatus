@@ -5,10 +5,10 @@ import "time"
 type Platform string
 
 const (
-	Github Platform = "Github"
-	CNB    Platform = "CNB"
-	Vercel Platform = "Vercel"
-  Cloudflare Platform = "Cloudflare"
+	Github     Platform = "Github"
+	CNB        Platform = "CNB"
+	Vercel     Platform = "Vercel"
+	Cloudflare Platform = "Cloudflare"
 )
 
 type BuildStatus string
@@ -46,4 +46,11 @@ type Project struct {
 type PlatformApi interface {
 	Platform() Platform
 	FetchProjects() ([]Project, error)
+}
+
+type ProgressFunc func(message string)
+
+type ProgressPlatformApi interface {
+	PlatformApi
+	FetchProjectsWithProgress(progress ProgressFunc) ([]Project, error)
 }

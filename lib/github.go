@@ -72,26 +72,40 @@ func (p *GithubPlatform) fetchBuilds(repo GithubRepo) ([]Build, error) {
 }
 
 func (p *GithubPlatform) FetchProjects() ([]Project, error) {
-	// all repository
+	return p.FetchProjectsWithProgress(nil)
+}
+
+func (p *GithubPlatform) FetchProjectsWithProgress(progress ProgressFunc) ([]Project, error) {
+	report := func(message string) {
+		if progress != nil {
+			progress(message)
+		}
+	}
+
 	var repos []GithubRepo
+	report("正在获取账号仓库列表")
 	userRepos, err := p.getAllUserRepos()
 	if err != nil {
 		return nil, err
 	}
 	repos = append(repos, userRepos...)
+	report("正在获取组织列表")
 	orgs, err := p.getAllUserOrgs()
 	if err != nil {
 		return nil, err
 	}
 	for _, org := range orgs {
+		report(fmt.Sprintf("正在获取组织 %s 的仓库", org))
 		rs, err := p.getAllOrgRepos(org)
 		if err != nil {
 			continue
 		}
 		repos = append(repos, rs...)
 	}
+	report(fmt.Sprintf("共发现 %d 个仓库，开始拉取构建记录", len(repos)))
 	var projects []Project
 	for _, repo := range repos {
+		report(fmt.Sprintf("正在拉取 %s 的构建记录", repo.Path))
 		builds, err := p.fetchBuilds(repo)
 		if err != nil || len(builds) == 0 {
 			continue

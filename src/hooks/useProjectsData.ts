@@ -5,6 +5,7 @@ import type {
   ProjectList,
   ProjectStats,
 } from "@/types/build";
+import type { RefreshJob } from "@/types/refresh";
 
 const getProjects = async (platform?: string): Promise<ProjectList> => {
   const params = new URLSearchParams();
@@ -19,8 +20,10 @@ const getProjects = async (platform?: string): Promise<ProjectList> => {
   return await res.json();
 };
 
-const refreshProjects = async (): Promise<ProjectList> => {
-  const res = await fetch("/api/refresh", { method: "POST" });
+const refreshProjects = async (jobId: string): Promise<ProjectList> => {
+  const res = await fetch(`/api/refresh?jobId=${encodeURIComponent(jobId)}`, {
+    method: "POST",
+  });
   if (!res.ok) {
     if (res.status === 401) {
       throw new Error("请先登录");
@@ -29,6 +32,19 @@ const refreshProjects = async (): Promise<ProjectList> => {
       throw new Error("刷新过于频繁，请稍后重试");
     }
     throw new Error(`刷新失败 (${res.status})`);
+  }
+  return await res.json();
+};
+
+export const getRefreshProgress = async (
+  jobId: string,
+): Promise<RefreshJob> => {
+  const res = await fetch(`/api/refresh?jobId=${encodeURIComponent(jobId)}`, {
+    method: "GET",
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    throw new Error(`获取刷新进度失败 (${res.status})`);
   }
   return await res.json();
 };
@@ -68,8 +84,8 @@ export const useProjectsData = (platform?: string) => {
     return calcStats(data?.projects || []);
   }, [data?.projects]);
 
-  const manualRefresh = async () => {
-    const refreshed = await refreshProjects();
+  const manualRefresh = async (jobId: string) => {
+    const refreshed = await refreshProjects(jobId);
     queryClient.setQueryData(["projects", undefined], refreshed);
     await queryClient.invalidateQueries({
       queryKey: ["projects"],

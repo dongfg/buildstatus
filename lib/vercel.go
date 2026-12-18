@@ -26,6 +26,13 @@ func (p *VercelPlatform) Platform() Platform {
 	return "Vercel"
 }
 func (p *VercelPlatform) FetchProjects() ([]Project, error) {
+	return p.FetchProjectsWithProgress(nil)
+}
+
+func (p *VercelPlatform) FetchProjectsWithProgress(progress ProgressFunc) ([]Project, error) {
+	if progress != nil {
+		progress("正在拉取 Vercel 数据")
+	}
 	var projects []Project
 	resp, err := p.c.R().
 		Get(p.apiURL)

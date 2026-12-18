@@ -70,8 +70,19 @@ func (p *CloudflarePlatform) fetchBuilds(name string) ([]Build, error) {
 }
 
 func (p *CloudflarePlatform) FetchProjects() ([]Project, error) {
+	return p.FetchProjectsWithProgress(nil)
+}
+
+func (p *CloudflarePlatform) FetchProjectsWithProgress(progress ProgressFunc) ([]Project, error) {
+	report := func(message string) {
+		if progress != nil {
+			progress(message)
+		}
+	}
+
 	ctx := context.Background()
 	var projects []Project
+	report("正在获取 Pages 项目列表")
 	iter := p.c.Pages.Projects.ListAutoPaging(ctx, pages.ProjectListParams{
 		AccountID: cloudflare.F(p.accountId),
 	})
@@ -80,6 +91,7 @@ func (p *CloudflarePlatform) FetchProjects() ([]Project, error) {
 	}
 	for iter.Next() {
 		pj := iter.Current()
+		report(fmt.Sprintf("正在拉取项目 %s 的部署记录", pj.Name))
 		builds, err := p.fetchBuilds(pj.Name)
 		if err != nil || len(builds) == 0 {
 			continue
