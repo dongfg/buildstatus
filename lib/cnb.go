@@ -4,7 +4,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/samber/lo"
@@ -30,31 +32,69 @@ func (p *CNBPlatform) Platform() Platform {
 	return "CNB"
 }
 
-func (p *CNBPlatform) fetchBuilds(repo CNBRepo) ([]Build, error) {
-	logs, err := p.getRepoBuildLogs(repo.Path)
-	if err != nil || len(logs.Data) == 0 {
-		return nil, err
+const (
+	cnbBuildLimit    = 10
+	cnbBuildPageSize = 20
+	cnbBuildMaxPages = 5
+)
+
+func shouldShowCNBBuild(event string) bool {
+	if event == "vscode" || event == "pull_request" {
+		return false
 	}
-	builds := lo.Map(logs.Data, func(b CNBBuild, _ int) Build {
-		t, _ := time.Parse(time.RFC3339, b.CreateTime)
-		var status BuildStatus
-		switch b.Status { // Build status: "pending", "success", "error", "cancel"
-		case "error", "cancel":
-			status = Failure
-		default:
-			status = BuildStatus(b.Status)
+	return !strings.HasPrefix(event, "issue.") &&
+		!strings.HasPrefix(event, "pull_request.")
+}
+
+func mapCNBStatus(status string) BuildStatus {
+	switch strings.ToLower(status) {
+	case "success", "succeeded":
+		return Success
+	case "error", "failed", "failure", "cancel", "canceled", "cancelled":
+		return Failure
+	case "running":
+		return Running
+	default:
+		return Pending
+	}
+}
+
+func (p *CNBPlatform) fetchBuilds(repo CNBRepo) ([]Build, error) {
+	var builds []Build
+	for page := 1; page <= cnbBuildMaxPages && len(builds) < cnbBuildLimit; page++ {
+		logs, err := p.getRepoBuildLogs(repo.Path, page, cnbBuildPageSize)
+		if err != nil {
+			if page == 1 {
+				return nil, err
+			}
+			break
 		}
-		return Build{
-			ID:         b.Sn,
-			Link:       b.BuildLogURL,
-			Platform:   p.Platform(),
-			Repository: b.SourceSlug, // 带 org
-			Branch:     b.SourceRef,
-			Status:     status,
-			Timestamp:  t,
-			Duration:   int64(b.Duration),
-			Commit:     b.CommitTitle,
+		for _, b := range logs.Data {
+			if !shouldShowCNBBuild(b.Event) {
+				continue
+			}
+			t, _ := time.Parse(time.RFC3339, b.CreateTime)
+			builds = append(builds, Build{
+				ID:         b.Sn,
+				Link:       b.BuildLogURL,
+				Platform:   p.Platform(),
+				Repository: b.SourceSlug, // 带 org
+				Branch:     b.SourceRef,
+				Status:     mapCNBStatus(b.Status),
+				Timestamp:  t,
+				Duration:   int64(b.Duration),
+				Commit:     b.CommitTitle,
+			})
+			if len(builds) >= cnbBuildLimit {
+				break
+			}
 		}
+		if !logs.HasMore || len(logs.Data) == 0 {
+			break
+		}
+	}
+	slices.SortFunc(builds, func(a, b Build) int {
+		return b.Timestamp.Compare(a.Timestamp)
 	})
 	return builds, nil
 }
@@ -230,19 +270,19 @@ type CNBBuild struct {
 
 type CNBBuildLogs struct {
 	Data      []CNBBuild `json:"data"`
+	HasMore   bool       `json:"hasMore"`
 	Init      int        `json:"init,string"` // 1是0否有构建记录
 	Timestamp int        `json:"timestamp"`
 	Total     int        `json:"total,string"`
 }
 
-func (p *CNBPlatform) getRepoBuildLogs(slug string) (CNBBuildLogs, error) {
+func (p *CNBPlatform) getRepoBuildLogs(slug string, page int, pageSize int) (CNBBuildLogs, error) {
 	now := time.Now()
 	oneMonthAgo := now.AddDate(0, -1, 0)
 	var logs CNBBuildLogs
 	params := map[string]string{
-		"page":       "1",
-		"pagesize":   "10",
-		"event":      "tag_push",
+		"page":       strconv.Itoa(page),
+		"pagesize":   strconv.Itoa(pageSize),
 		"createTime": oneMonthAgo.Format("2006-01-02"), // Start date in "YYYY-MM-DD" format, e.g. "2024-12-01"
 		"endTime":    now.Format("2006-01-02"),
 	}
