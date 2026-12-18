@@ -1,4 +1,4 @@
-import { Activity } from "lucide-react";
+import { Activity, LogIn, LogOut } from "lucide-react";
 import { auth0 } from "@/lib/auth0";
 import Refresh from "./Refresh";
 
@@ -19,11 +19,13 @@ export default async function Header() {
           <>
             <Refresh />
             <a className="btn" href="/auth/logout">
+              <LogOut className="w-4 h-4" />
               Logout
             </a>
           </>
         ) : (
           <a className="btn" href="/auth/login">
+            <LogIn className="w-4 h-4" />
             Login
           </a>
         )}
