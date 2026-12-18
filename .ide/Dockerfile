@@ -15,6 +15,6 @@ RUN code-server --install-extension biomejs.biome \
   && code-server --install-extension bradlc.vscode-tailwindcss \
   && code-server --install-extension EditorConfig.EditorConfig \
   && code-server --install-extension golang.go \
-  && npm install -g @tencent-ai/codebuddy-code
+  && zsh -c "source ~/.zshrc && npm install -g @tencent-ai/codebuddy-code"
 
 ENV NEXT_TELEMETRY_DISABLED=1
