@@ -18,18 +18,3 @@ $:
             "
             APP_BASE_URL=$(echo "$CNB_VSCODE_PROXY_URI" | sed 's/{{port}}/3000/')
             sed -i "s|http://localhost:3000|$APP_BASE_URL|g" .env
-  tag_push:
-    - services:
-        - docker
-      imports:
-        - https://cnb.cool/dongfg/envs/-/blob/main/vercel.yaml
-        - https://cnb.cool/dongfg/envs/-/blob/main/projects/buildstatus.yaml
-      stages:
-        - name: use cache image
-          script: ./cache.sh
-          exports:
-            name: DOCKER_CACHE_IMAGE_NAME
-        - name: deploy
-          image: $DOCKER_CACHE_IMAGE_NAME
-          commands:
-            - vercel deploy --prod --token ${VERCEL_TOKEN}
