@@ -1,22 +1,35 @@
-import { useQuery } from "@tanstack/react-query";
-import { useMemo, useRef } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo } from "react";
 import type {
   Project as IProject,
   ProjectList,
   ProjectStats,
 } from "@/types/build";
 
-const getProjects = async (
-  platform?: string,
-  refresh?: boolean,
-): Promise<ProjectList> => {
-  const params = { platform, refresh };
-  const cleanParams = Object.fromEntries(
-    Object.entries(params).filter(([_, v]) => v !== "" && v != null && v !== undefined),
-  );
-  const res = await fetch(
-    `/api/projects?${new URLSearchParams(cleanParams as Record<string, string>)}`,
-  );
+const getProjects = async (platform?: string): Promise<ProjectList> => {
+  const params = new URLSearchParams();
+  if (platform) {
+    params.set("platform", platform);
+  }
+  const query = params.toString();
+  const res = await fetch(query ? `/api/projects?${query}` : "/api/projects");
+  if (!res.ok) {
+    throw new Error(`请求失败 (${res.status})`);
+  }
+  return await res.json();
+};
+
+const refreshProjects = async (): Promise<ProjectList> => {
+  const res = await fetch("/api/refresh", { method: "POST" });
+  if (!res.ok) {
+    if (res.status === 401) {
+      throw new Error("请先登录");
+    }
+    if (res.status === 429) {
+      throw new Error("刷新过于频繁，请稍后重试");
+    }
+    throw new Error(`刷新失败 (${res.status})`);
+  }
   return await res.json();
 };
 
@@ -43,14 +56,11 @@ const calcStats = (projects: IProject[]): ProjectStats => {
 };
 
 export const useProjectsData = (platform?: string) => {
-  const isRefreshed = useRef(false);
-  const { data, isFetching, refetch } = useQuery({
-    queryKey: ["projects", platform],
-    queryFn: async () => {
-      const data = await getProjects(platform, isRefreshed.current);
-      isRefreshed.current = false;
-      return data;
-    },
+  const queryClient = useQueryClient();
+  const queryKey = useMemo(() => ["projects", platform] as const, [platform]);
+  const { data, isFetching } = useQuery({
+    queryKey,
+    queryFn: () => getProjects(platform),
     refetchOnWindowFocus: false,
   });
 
@@ -59,8 +69,12 @@ export const useProjectsData = (platform?: string) => {
   }, [data?.projects]);
 
   const manualRefresh = async () => {
-    isRefreshed.current = true;
-    await refetch();
+    const refreshed = await refreshProjects();
+    queryClient.setQueryData(["projects", undefined], refreshed);
+    await queryClient.invalidateQueries({
+      queryKey: ["projects"],
+      refetchType: "active",
+    });
   };
 
   return {

@@ -1,7 +1,10 @@
 import { Activity } from "lucide-react";
+import { auth0 } from "@/lib/auth0";
 import Refresh from "./Refresh";
 
-export default function Header() {
+export default async function Header() {
+  const session = await auth0.getSession();
+
   return (
     <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
       <div className="flex items-center gap-3 mb-2">
@@ -11,7 +14,20 @@ export default function Header() {
         <h1 className="text-2xl font-bold text-foreground">CI/CD Dashboard</h1>
       </div>
 
-      <Refresh />
+      <div className="flex items-center gap-2">
+        {session ? (
+          <>
+            <Refresh />
+            <a className="btn" href="/auth/logout">
+              Logout
+            </a>
+          </>
+        ) : (
+          <a className="btn" href="/auth/login">
+            Login
+          </a>
+        )}
+      </div>
     </header>
   );
 }

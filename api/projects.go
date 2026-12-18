@@ -3,6 +3,8 @@ package handler
 import (
 	"buildstatus/lib"
 	"context"
+	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -83,12 +85,45 @@ func fetchProjectsWithCache(platformApi lib.PlatformApi, refresh bool) (ProjectL
 	return pl, nil
 }
 
+func writeJSONError(w http.ResponseWriter, status int, message string) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(map[string]string{"error": message})
+}
+
+func hasValidRefreshToken(r *http.Request) bool {
+	expected := os.Getenv("REFRESH_API_TOKEN")
+	provided := r.Header.Get("X-Refresh-Token")
+	if expected == "" || provided == "" {
+		return false
+	}
+	expectedHash := sha256.Sum256([]byte(expected))
+	providedHash := sha256.Sum256([]byte(provided))
+	return subtle.ConstantTimeCompare(expectedHash[:], providedHash[:]) == 1
+}
+
 func Handler(w http.ResponseWriter, r *http.Request) {
-	platforms := []lib.PlatformApi{cnb, github, vercel, cloudflare}
+	if r.Method != http.MethodGet && r.Method != http.MethodPost {
+		w.Header().Set("Allow", "GET, POST")
+		writeJSONError(w, http.StatusMethodNotAllowed, "method not allowed")
+		return
+	}
 
 	query := r.URL.Query()
+	if r.Method == http.MethodGet && query.Has("refresh") {
+		writeJSONError(w, http.StatusBadRequest, "use POST to refresh")
+		return
+	}
+
+	refresh := r.Method == http.MethodPost
+	if refresh && !hasValidRefreshToken(r) {
+		writeJSONError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+
+	platforms := []lib.PlatformApi{cnb, github, vercel, cloudflare}
 	platform := query.Get("platform")
-	refresh := query.Get("refresh") == "true"
 	platforms = lo.Filter(platforms, func(p lib.PlatformApi, _ int) bool {
 		return platform == "" || platform == "all" || string(p.Platform()) == platform
 	})
@@ -145,6 +180,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	})
 
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(ProjectList{
 		Projects:     projects,
